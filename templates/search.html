@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PersonLookup — поиск</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; }
+
+    .nav {
+      background: white;
+      border-bottom: 1px solid #e5e5e5;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand { font-weight: 500; font-size: 16px; }
+    .nav-user { font-size: 13px; color: #888; display: flex; align-items: center; gap: 12px; }
+    .logout-btn {
+      font-size: 13px;
+      color: #534AB7;
+      background: none;
+      border: 1px solid #AFA9EC;
+      border-radius: 6px;
+      padding: 4px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .logout-btn:hover { background: #EEEDFE; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 53px);
+    }
+
+    .sidebar {
+      background: white;
+      border-right: 1px solid #e5e5e5;
+      padding: 20px 12px;
+    }
+    .sidebar h3 {
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 10px;
+      padding: 0 6px;
+    }
+    .history-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 3px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .history-item:hover { background: #f0f0ff; border-color: #d0cdf5; }
+    .history-query { font-weight: 500; }
+    .history-meta { font-size: 11px; color: #aaa; margin-top: 2px; display: flex; gap: 6px; }
+    .badge-ai {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 8px;
+      background: #EAF3DE;
+      color: #3B6D11;
+    }
+
+    .main { padding: 24px 28px; }
+
+    .search-form { display: flex; gap: 10px; margin-bottom: 24px; }
+    .search-form input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .search-form input:focus { outline: none; border-color: #7F77DD; }
+    .search-form button {
+      padding: 10px 20px;
+      background: #534AB7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .search-form button:hover { background: #3C3489; }
+
+    .results-header { font-size: 13px; color: #888; margin-bottom: 14px; }
+
+    .card {
+      background: white;
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+    }
+    .card.selectable { cursor: pointer; }
+    .card.selectable:hover { border-color: #7F77DD; }
+    .card.selected { border-color: #534AB7; background: #fafafe; }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .source-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+    .tag-sanctions { background: #FCEBEB; color: #A32D2D; }
+    .tag-wiki      { background: #E6F1FB; color: #0C447C; }
+    .tag-wikipedia { background: #EAF3DE; color: #3B6D11; }
+
+    .card-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .pill { font-size: 12px; padding: 2px 9px; border-radius: 10px; background: #f0f0f0; color: #555; }
+    .pill-red { background: #FCEBEB; color: #A32D2D; }
+
+    .card-ai-btn {
+      margin-top: 12px;
+      font-size: 12px;
+      padding: 5px 12px;
+      background: #EEEDFE;
+      color: #534AB7;
+      border: 1px solid #AFA9EC;
+      border-radius: 6px;
+      cursor: pointer;
+      display: none;
+    }
+    .card.selected .card-ai-btn { display: inline-block; }
+    .card-ai-btn:hover { background: #e0defa; }
+    .card-ai-btn:disabled { background: #f0f0f0; color: #aaa; border-color: #ddd; cursor: default; }
+
+    .ai-block {
+      background: #EEEDFE;
+      border: 1px solid #AFA9EC;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-top: 20px;
+    }
+    .ai-block h3 { font-size: 13px; color: #534AB7; margin-bottom: 10px; }
+    #summary-text { font-size: 14px; line-height: 1.7; color: #333; white-space: pre-wrap; }
+    .ai-btn {
+      margin-top: 12px;
+      padding: 8px 18px;
+      background: #534AB7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .ai-btn:disabled { background: #aaa; cursor: default; }
+    .ai-btn:hover:not(:disabled) { background: #3C3489; }
+
+    .empty { color: #aaa; font-size: 14px; padding: 40px 0; text-align: center; }
+    .error-msg { color: #A32D2D; font-size: 13px; margin-bottom: 14px; }
+
+    .wiki-excerpt {
+      font-size: 13px;
+      color: #555;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .wiki-link {
+      font-size: 12px;
+      color: #534AB7;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 6px;
+    }
+    .wiki-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav-brand">PersonLookup</span>
+  <div class="nav-user">
+    <span>{{ username }}</span>
+    <a href="/logout" class="logout-btn">Выйти</a>
+  </div>
+</nav>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <h3>История поиска</h3>
+    {% if history %}
+      {% for item in history %}
+        <div class="history-item" onclick="repeatSearch('{{ item.query }}')">
+          <div class="history-query">{{ item.query }}</div>
+          <div class="history-meta">
+            <span>{{ item.created_at }}</span>
+            {% if item.has_summary %}<span class="badge-ai">AI</span>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="font-size:13px;color:#bbb;padding:0 6px">Пока пусто</p>
+    {% endif %}
+  </aside>
+
+  <main class="main">
+
+    <form class="search-form" method="POST" action="/search" id="search-form">
+      <input
+        type="text"
+        name="query"
+        id="query-input"
+        placeholder="Имя человека, например: Elon Musk"
+        value="{{ query or '' }}"
+        autofocus
+      >
+      <button type="submit">Найти</button>
+    </form>
+
+    {% if error %}
+      <p class="error-msg">{{ error }}</p>
+    {% endif %}
+
+    {% if results %}
+      <p class="results-header">
+        Результаты по запросу «{{ results.query }}» — кликни на карточку чтобы получить AI-сводку по конкретному человеку
+      </p>
+
+      {% if results.sanctions %}
+        {% for person in results.sanctions %}
+          <div class="card selectable" onclick="selectCard(this)">
+            <div class="card-title">
+              {{ person.name }}
+              <span class="source-tag tag-sanctions">Open Sanctions</span>
+            </div>
+
+            {% if person.topics %}
+              <div class="card-row">
+                {% for topic in person.topics %}
+                  <span class="pill pill-red">{{ topic }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% if person.countries %}
+              <div class="card-row">
+                {% for c in person.countries %}
+                  <span class="pill">{{ c }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% if person.datasets %}
+              <div style="margin-top:8px;font-size:12px;color:#bbb">
+                Источники: {{ person.datasets | join(", ") }}
+              </div>
+            {% endif %}
+
+            <button
+              class="card-ai-btn"
+              onclick="event.stopPropagation(); getPersonSummary(this, {{ person | tojson }}, '{{ person.name }}')"
+            >
+              Сводка по этому человеку
+            </button>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="card" style="color:#aaa;font-size:14px">
+          В санкционных базах не найдено
+        </div>
+      {% endif %}
+
+      {% if results.wikidata %}
+        <div class="card">
+          <div class="card-title">
+            {{ query }}
+            <span class="source-tag tag-wiki">Wikidata</span>
+          </div>
+          {% if results.wikidata.description %}
+            <p class="wiki-excerpt">{{ results.wikidata.description }}</p>
+          {% endif %}
+          {% if results.wikidata.birth_date %}
+            <p style="font-size:13px;color:#888;margin-top:6px">
+              Дата рождения: {{ results.wikidata.birth_date }}
+              {% if results.wikidata.death_date %} — {{ results.wikidata.death_date }}{% endif %}
+            </p>
+          {% endif %}
+          {% if results.wikidata.occupations %}
+            <div class="card-row">
+              {% for occ in results.wikidata.occupations %}
+                <span class="pill">{{ occ }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if results.wikidata.parties %}
+            <div class="card-row">
+              {% for p in results.wikidata.parties %}
+                <span class="pill" style="background:#f0f0ff;color:#534AB7">{{ p }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if results.wikidata.citizenships %}
+            <div class="card-row">
+              {% for c in results.wikidata.citizenships %}
+                <span class="pill">🌍 {{ c }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if results.wikipedia %}
+        <div class="card">
+          <div class="card-title">
+            {{ query }}
+            <span class="source-tag tag-wikipedia">Wikipedia</span>
+          </div>
+          {% if results.wikipedia.thumbnail %}
+            <img src="{{ results.wikipedia.thumbnail }}" alt="" style="width:60px;height:60px;border-radius:6px;object-fit:cover;margin-top:10px">
+          {% endif %}
+          {% if results.wikipedia.extract %}
+            <p class="wiki-excerpt">{{ results.wikipedia.extract[:300] }}{% if results.wikipedia.extract|length > 300 %}…{% endif %}</p>
+          {% endif %}
+          {% if results.wikipedia.url %}
+            <a class="wiki-link" href="{{ results.wikipedia.url }}" target="_blank">Читать на Wikipedia →</a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="ai-block">
+        <h3 id="ai-title">AI-сводка</h3>
+        <div id="summary-text">Кликни на карточку человека чтобы получить сводку по нему, или нажми кнопку ниже для анализа всех результатов.</div>
+        <button class="ai-btn" id="summary-btn" onclick="getAllSummary()">
+          Сводка по всем результатам
+        </button>
+      </div>
+
+    {% elif query %}
+      <div class="empty">Ничего не найдено по запросу «{{ query }}»</div>
+    {% else %}
+      <div class="empty">Введи имя человека для поиска</div>
+    {% endif %}
+
+  </main>
+</div>
+
+<script>
+  var searchId   = "{{ search_id if search_id else '' }}";
+  var allResults = {{ results | tojson if results else '{}' }};
+
+  function repeatSearch(query) {
+    document.getElementById('query-input').value = query;
+    document.getElementById('search-form').submit();
+  }
+
+  function selectCard(el) {
+    document.querySelectorAll('.card.selectable').forEach(function(c) {
+      c.classList.remove('selected');
+    });
+    el.classList.add('selected');
+  }
+
+  async function getAllSummary() {
+    if (!searchId) { alert('Сначала выполни поиск'); return; }
+
+    var btn  = document.getElementById('summary-btn');
+    var text = document.getElementById('summary-text');
+
+    btn.disabled    = true;
+    btn.textContent = 'Анализирую...';
+    text.textContent = '';
+
+    try {
+      var response = await fetch('/summary/' + searchId, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ search_results: allResults }),
+      });
+      var data = await response.json();
+
+      if (data.error) {
+        text.textContent = 'Ошибка: ' + data.error;
+        btn.disabled     = false;
+        btn.textContent  = 'Попробовать снова';
+      } else {
+        text.textContent  = data.summary;
+        btn.style.display = 'none';
+      }
+    } catch (err) {
+      text.textContent = 'Ошибка сети: ' + err.message;
+      btn.disabled     = false;
+      btn.textContent  = 'Попробовать снова';
+    }
+  }
+
+  async function getPersonSummary(btn, personData, personName) {
+    var text    = document.getElementById('summary-text');
+    var title   = document.getElementById('ai-title');
+    var mainBtn = document.getElementById('summary-btn');
+
+    document.querySelector('.ai-block').scrollIntoView({ behavior: 'smooth' });
+
+    title.textContent     = 'AI-сводка по: ' + personName;
+    text.textContent      = 'Анализирую...';
+    mainBtn.style.display = 'none';
+    btn.disabled          = true;
+    btn.textContent       = 'Загрузка...';
+
+    // Объединяем данные санкций + wikidata + wikipedia
+    var enrichedData = {
+      sanctions: personData,
+      wikidata:  allResults.wikidata  || null,
+      wikipedia: allResults.wikipedia || null,
+    };
+
+    try {
+      var response = await fetch('/summary-person', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ person: enrichedData, name: personName }),
+      });
+      var data = await response.json();
+
+      if (data.error) {
+        text.textContent = 'Ошибка: ' + data.error;
+        btn.disabled     = false;
+        btn.textContent  = 'Попробовать снова';
+      } else {
+        text.textContent = data.summary;
+        btn.textContent  = 'Готово ✓';
+      }
+    } catch (err) {
+      text.textContent = 'Ошибка сети: ' + err.message;
+      btn.disabled     = false;
+      btn.textContent  = 'Попробовать снова';
+    }
+  }
+</script>
+
+</body>
+</html>

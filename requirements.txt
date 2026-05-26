@@ -1,0 +1,6 @@
+flask==3.0.3
+sqlalchemy==2.0.30
+requests==2.32.3
+anthropic==0.28.0
+python-dotenv==1.0.1
+aiontp==0.1.0
