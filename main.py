@@ -36,40 +36,29 @@ def auth_login():
 
 @app.route("/auth/callback")
 def auth_callback():
-    try:
-        error = request.args.get("error")
-        if error:
-            return f"<h1>Google вернул ошибку: {error}</h1>", 400
+    error = request.args.get("error")
+    if error:
+        return render_template("index.html", error=f"Ошибка входа: {error}")
 
-        code = request.args.get("code")
-        if not code:
-            return "<h1>Нет code в запросе</h1>", 400
+    code = request.args.get("code")
+    if not code:
+        return render_template("index.html", error="Google не вернул код")
 
-        user_info = google_auth.handle_callback(code)
-        print(f"DEBUG: user_info={user_info}")
+    user_info = google_auth.handle_callback(code)
+    if not user_info:
+        return render_template("index.html", error="Не удалось получить данные от Google")
 
-        if not user_info:
-            return "<h1>handle_callback вернул None</h1>", 500
+    user = db.get_or_create_google_user(
+        google_id=user_info.get("google_id"),
+        email=user_info.get("email"),
+        name=user_info.get("name"),
+    )
 
-        print(f"DEBUG: сохраняем в БД...")
-        user = db.get_or_create_google_user(
-            google_id=user_info.get("google_id"),
-            email=user_info.get("email"),
-            name=user_info.get("name"),
-        )
+    session["user_id"]  = user.id
+    session["username"] = user.username
+    session["email"]    = user.email
 
-        session["user_id"]  = user.id
-        session["username"] = user.username
-        session["email"]    = user.email
-
-        return redirect(url_for("search_page"))
-
-    except Exception as e:
-        import traceback
-        tb = traceback.format_exc()
-        print(f"EXCEPTION: {tb}")
-        return f"<pre>ОШИБКА:\n{tb}</pre>", 500
-# ── Поиск ────────────────────────────────────────────────────────────────
+    return redirect(url_for("search_page"))
 
 @app.route("/search", methods=["GET", "POST"])
 def search_page():
@@ -106,7 +95,6 @@ def search_page():
     return render_template("search.html", username=username, history=history)
 
 
-# ── AI-сводка по всем результатам ────────────────────────────────────────
 
 @app.route("/summary/<search_id>", methods=["POST"])
 def generate_summary(search_id):
@@ -128,7 +116,6 @@ def generate_summary(search_id):
         return jsonify({"error": str(e)}), 500
 
 
-# ── AI-сводка по конкретному человеку из списка ──────────────────────────
 
 @app.route("/summary-person", methods=["POST"])
 def summary_person():
@@ -152,7 +139,6 @@ def summary_person():
         return jsonify({"error": str(e)}), 500
 
 
-# ── Выход ────────────────────────────────────────────────────────────────
 
 @app.route("/logout")
 def logout():
@@ -160,7 +146,6 @@ def logout():
     return redirect(url_for("index"))
 
 
-# ── Запуск ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

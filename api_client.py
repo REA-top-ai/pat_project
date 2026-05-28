@@ -1,10 +1,7 @@
 import requests
 
 
-# ── OpenSanctions ────────────────────────────────────────────────────────
-# Санкционные списки, PEP (политически значимые лица), террористы
-# Бесплатный план: 10,000 запросов/мес
-# Регистрация: https://www.opensanctions.org/api/
+
 
 def search_opensanctions(name: str) -> list[dict]:
     url = "https://api.opensanctions.org/search/default"
@@ -39,9 +36,7 @@ def search_opensanctions(name: str) -> list[dict]:
         return []
 
 
-# ── Wikidata SPARQL ──────────────────────────────────────────────────────
-# Биография, должности, партии, награды — публичные персоны
-# Полностью бесплатно, без ключа
+
 
 def search_wikidata(name: str) -> dict | None:
     url = "https://query.wikidata.org/sparql"
@@ -126,10 +121,6 @@ def search_wikidata(name: str) -> dict | None:
         return None
 
 
-# ── Wikipedia REST API ───────────────────────────────────────────────────
-# Краткое описание + ссылка на статью
-# Полностью бесплатно, без ключа
-# Документация: https://en.wikipedia.org/api/rest_v1/
 
 def search_wikipedia(name: str) -> dict | None:
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{requests.utils.quote(name)}"
@@ -159,7 +150,6 @@ def search_wikipedia(name: str) -> dict | None:
         return None
 
 
-# ── merge ────────────────────────────────────────────────────────────────
 
 import os
 
